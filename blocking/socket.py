@@ -11,6 +11,9 @@ class KernelSocket:
   send_buffer: List[bytes] = field(default_factory=list)
   wait_queue: List[Callable[[int, EVENT], None]] = field(default_factory=list)
 
+  # For server sockets: pending connections (client_fd, address)
+  connection_queue: List[tuple[int, str]] = field(default_factory=list)
+
   non_blocking: bool = False
 
   def has_data_to_read(self) -> bool:

@@ -4,7 +4,7 @@ import time
 from blocking.socket import EVENT, KernelSocket
 
 class Kernel:
-
+  
   def __init__(self) -> None:
     self.sockets: Dict[int, KernelSocket] = {}
     self.next_fd: int = 3
@@ -14,6 +14,44 @@ class Kernel:
     self.next_fd += 1
     self.sockets[fd] = KernelSocket(fd)
     return fd
+  
+  def listen(self, fd: int, backlog: int = 5) -> None:
+    """소켓을 리스닝(연결 대기) 모드로 설정"""
+    if fd not in self.sockets:
+      return
+    # 실제 OS에서는 backlog 크기만큼의 연결 대기 큐를 생성
+    pass
+
+  def accept(self, fd: int) -> tuple[int, str]:
+    """클라이언트 연결 수락 (Blocking)"""
+    if fd not in self.sockets:
+      raise ValueError("Invalid file descriptor")
+    
+    server_socket = self.sockets[fd]
+    
+    # 연결 요청이 들어올 때까지 대기 (Blocking)
+    while not server_socket.connection_queue:
+      time.sleep(0.1)
+      
+    client_fd, client_addr = server_socket.connection_queue.pop(0)
+    return client_fd, client_addr
+
+  def _simulate_new_connection(self, server_fd: int, client_addr: str = "127.0.0.1") -> int:
+    """(시뮬레이션 용) 새로운 클라이언트가 연결을 시도함"""
+    if server_fd not in self.sockets:
+      return -1
+
+    # 새로운 통신용 소켓 생성
+    client_fd = self.create_socket()
+    
+    # 서버 소켓의 대기열에 추가
+    server_socket = self.sockets[server_fd]
+    server_socket.connection_queue.append((client_fd, client_addr))
+    
+    # 대기 중인 서버에 알림 (인터럽트 발생)
+    # 실제로는 accept() 에서 깨어남
+    return client_fd
+
   
   def set_non_blocking(self, fd: int) -> None:
     """fcntl(fd, F_SETFL, O_NONBLOCK)"""
