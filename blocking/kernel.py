@@ -4,17 +4,17 @@ import time
 from blocking.socket import EVENT, KernelSocket
 
 class Kernel:
-  
+
   def __init__(self) -> None:
     self.sockets: Dict[int, KernelSocket] = {}
     self.next_fd: int = 3
-  
+
   def create_socket(self) -> int:
     fd = self.next_fd
     self.next_fd += 1
     self.sockets[fd] = KernelSocket(fd)
     return fd
-  
+
   def listen(self, fd: int, backlog: int = 5) -> None:
     """소켓을 리스닝(연결 대기) 모드로 설정"""
     if fd not in self.sockets:
@@ -26,13 +26,13 @@ class Kernel:
     """클라이언트 연결 수락 (Blocking)"""
     if fd not in self.sockets:
       raise ValueError("Invalid file descriptor")
-    
+
     server_socket = self.sockets[fd]
-    
+
     # 연결 요청이 들어올 때까지 대기 (Blocking)
     while not server_socket.connection_queue:
       time.sleep(0.1)
-      
+
     client_fd, client_addr = server_socket.connection_queue.pop(0)
     return client_fd, client_addr
 
@@ -43,21 +43,21 @@ class Kernel:
 
     # 새로운 통신용 소켓 생성
     client_fd = self.create_socket()
-    
+
     # 서버 소켓의 대기열에 추가
     server_socket = self.sockets[server_fd]
     server_socket.connection_queue.append((client_fd, client_addr))
-    
+
     # 대기 중인 서버에 알림 (인터럽트 발생)
     # 실제로는 accept() 에서 깨어남
     return client_fd
 
-  
+
   def set_non_blocking(self, fd: int) -> None:
     """fcntl(fd, F_SETFL, O_NONBLOCK)"""
     if fd in self.sockets:
       self.sockets[fd].non_blocking = True
-  
+
   def handle_interrupt(self, fd: int, data: bytes):
     """
     실제 플로우 (가정)
@@ -69,17 +69,17 @@ class Kernel:
     """
     if fd not in self.sockets:
       return
-    
+
     socket = self.sockets[fd]
     socket.recv_buffer.append(data)
 
     for callback in socket.wait_queue:
       callback(fd, "read")
-  
+
   def check_ready(self, fd: int, event_type: EVENT) -> bool:
     if fd not in self.sockets:
       return False
-    
+
     socket = self.sockets[fd]
     if event_type == "read":
       return socket.has_data_to_read()
@@ -89,17 +89,17 @@ class Kernel:
   def recv(self, fd: int) -> bytes:
     if fd not in self.sockets:
       raise ValueError("Invalid file descriptor")
-    
+
     socket = self.sockets[fd]
-    
+
     # Blocking IO simulation
     # 데이터가 없으면 데이터가 들어올 때까지 무한 대기 (Blocking)
     while not socket.has_data_to_read():
       if socket.non_blocking:
         raise BlockingIOError("Resource temporarily unavailable")
-      
+
       # CPU 를 점유하지 않고 대기하는 것을 시뮬레이션
       # 실제로는 OS 가 프로세스를 Sleep 상태로 만들고 다른 프로세스에게 CPU 를 넘김
       time.sleep(0.1)
-    
+
     return socket.recv_buffer.pop(0)

@@ -16,11 +16,11 @@ print(f"[*] 소켓 생성 완료 (FD: {server_socket})")
 def simulate_packet_arrival():
     print("[background] 3초 뒤에 데이터가 도착합니다...")
     time.sleep(3)
-    
+
     # "Hello blocking world" 라는 데이터가 도착했다고 가정
     data = b"Hello blocking world"
     print(f"[background] 데이터 도착! ({len(data)} bytes)")
-    
+
     # 커널에게 인터럽트 발생 (데이터 수신 알림)
     kernel.handle_interrupt(server_socket, data)
 

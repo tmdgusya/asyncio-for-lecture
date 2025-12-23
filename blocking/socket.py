@@ -18,6 +18,6 @@ class KernelSocket:
 
   def has_data_to_read(self) -> bool:
     return len(self.recv_buffer) > 0
-  
+
   def has_space_to_write(self) -> bool:
     return len(self.send_buffer) < MIN_WRITE_SPACE
