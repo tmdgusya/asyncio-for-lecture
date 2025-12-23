@@ -46,11 +46,11 @@ def simulate_clients():
         time.sleep(1)
         kernel.handle_interrupt(client_fd, b"Client 1 Data")
 
-    # 클라이언트 2: 접속 후 3초 뒤 데이터 전송
+    # 클라이언트 2: 접속 후 2초 뒤 데이터 전송
     def client_2():
-        time.sleep(2)
+        time.sleep(1)
         client_fd = kernel._simulate_new_connection(server_socket, "192.168.0.102")
-        time.sleep(3)
+        time.sleep(2)
         kernel.handle_interrupt(client_fd, b"Client 2 Data")
 
     threading.Thread(target=client_1, daemon=True).start()

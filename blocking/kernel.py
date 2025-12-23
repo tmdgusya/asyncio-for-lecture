@@ -1,7 +1,7 @@
 from typing import Dict
 import time
 
-from blocking.socket import EVENT, KernelSocket
+from blocking.socket import EVENT, KernelSocket, EWOULDBLOCK
 
 class Kernel:
 
@@ -86,7 +86,18 @@ class Kernel:
     elif event_type == "write":
       return socket.has_space_to_write()
 
-  def recv(self, fd: int) -> bytes:
+  def recv(self, fd: int) -> bytes | str:
+    """
+    소켓으로부터 데이터 수신
+
+    Returns:
+        bytes: 수신된 데이터
+        EWOULDBLOCK: Non-blocking 모드에서 데이터가 없을 때
+
+    C 언어 대응:
+        ssize_t n = recv(fd, buf, len, 0);
+        if (n < 0 && errno == EWOULDBLOCK) { ... }
+    """
     if fd not in self.sockets:
       raise ValueError("Invalid file descriptor")
 
@@ -94,12 +105,16 @@ class Kernel:
 
     # Blocking IO simulation
     # 데이터가 없으면 데이터가 들어올 때까지 무한 대기 (Blocking)
-    while not socket.has_data_to_read():
+    if not socket.has_data_to_read():
       if socket.non_blocking:
-        raise BlockingIOError("Resource temporarily unavailable")
+        # Non-blocking 모드: 데이터가 없으면 EWOULDBLOCK 리턴
+        # C의 errno = EWOULDBLOCK 시뮬레이션
+        return EWOULDBLOCK
 
+      # Blocking 모드: 데이터가 올 때까지 대기
       # CPU 를 점유하지 않고 대기하는 것을 시뮬레이션
       # 실제로는 OS 가 프로세스를 Sleep 상태로 만들고 다른 프로세스에게 CPU 를 넘김
-      time.sleep(0.1)
+      while not socket.has_data_to_read():
+        time.sleep(0.1)
 
     return socket.recv_buffer.pop(0)

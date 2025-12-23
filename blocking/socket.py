@@ -4,6 +4,11 @@ from dataclasses import dataclass, field
 EVENT = Literal["read", "write"]
 MIN_WRITE_SPACE = 10
 
+# POSIX errno 시뮬레이션
+# C에서 fcntl(fd, F_SETFL, O_NONBLOCK) 설정 후
+# recv()가 -1을 리턴하고 errno = EWOULDBLOCK을 설정하는 것을 시뮬레이션
+EWOULDBLOCK = "EWOULDBLOCK"
+
 @dataclass
 class KernelSocket:
   fd: int
